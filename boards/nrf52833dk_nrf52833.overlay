@@ -1,5 +1,48 @@
 #include <zephyr/dt-bindings/pinctrl/nrf-pinctrl.h>
 #include <zephyr/dt-bindings/i2c/i2c.h>
+#include <zephyr/dt-bindings/pwm/pwm.h>
+
+/* Heater: FIT0845 switched low-side by an IRFZ44, gate on P0.20.
+ * 100 Hz PWM (10 ms period): the heater responds slowly, and a low
+ * frequency keeps switching losses low with a 3 V gate drive.
+ */
+/ {
+    zephyr,user {
+        pwms = <&pwm1 0 PWM_MSEC(10) PWM_POLARITY_NORMAL>;
+        pwm-names = "heater";
+    };
+};
+
+&pinctrl {
+    pwm1_default: pwm1_default {
+        group1 {
+            psels = <NRF_PSEL(PWM_OUT0, 0, 20)>;
+            nordic,drive-mode = <NRF_DRIVE_H0H1>; /* high drive: faster gate edges */
+        };
+    };
+    pwm1_sleep: pwm1_sleep {
+        group1 {
+            psels = <NRF_PSEL(PWM_OUT0, 0, 20)>;
+            low-power-enable;
+        };
+    };
+};
+
+&pwm1 {
+    status = "okay";
+    pinctrl-0 = <&pwm1_default>;
+    pinctrl-1 = <&pwm1_sleep>;
+    pinctrl-names = "default", "sleep";
+};
+
+/* P0.20 is the Arduino D10 / SPI chip-select by default: free it. */
+&spi3 {
+    status = "disabled";
+};
+
+&wdt0 {
+    status = "okay";
+};
 
 //I2C
 &pinctrl{
@@ -32,5 +75,14 @@
         reg = <0x62>;
         label = "SCD4X";
         mode = <0>;
+    };
+
+    /* MCP9808 heater safety temperature sensor (JEDEC JC42.4 driver).
+     * Address 0x18 = A0, A1, A2 all tied to GND (breakout default).
+     */
+    mcp9808: mcp9808@18 {
+        compatible = "jedec,jc-42.4-temp";
+        reg = <0x18>;
+        resolution = <3>; /* 0.0625 C */
     };
 };
