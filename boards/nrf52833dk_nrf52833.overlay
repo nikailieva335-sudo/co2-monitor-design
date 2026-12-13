@@ -33,4 +33,13 @@
         label = "SCD4X";
         mode = <0>;
     };
+
+    /* MCP9808 heater safety temperature sensor (JEDEC JC42.4 driver).
+     * Address 0x18 = A0, A1, A2 all tied to GND (breakout default).
+     */
+    mcp9808: mcp9808@18 {
+        compatible = "jedec,jc-42.4-temp";
+        reg = <0x18>;
+        resolution = <3>; /* 0.0625 C */
+    };
 };
